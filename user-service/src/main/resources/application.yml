@@ -11,7 +11,7 @@ spring:
     driver-class-name: com.mysql.cj.jdbc.Driver
   jpa:
     hibernate:
-    ddl-auto: update
+      ddl-auto: update
     show-sql: true
     properties:
       hibernate:
@@ -21,6 +21,10 @@ spring:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:}
+      timeout: 10000ms
+      connect-timeout: 10000ms
+      ssl:
+        enabled: ${REDIS_SSL:false}
   mail:
     host: ${SMTP_HOST:smtp.brevo.com}
     port: ${SMTP_PORT:587}
@@ -34,14 +38,21 @@ spring:
             enable: true
 
 app:
+  password-reset:
+    mode: ${PASSWORD_RESET_MODE:log}
   jwt:
-    secret: ${JWT_SECRET:Y2hhaW5lZGRldmVsb3BlcjEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MA==}
+    secret: ${JWT_SECRET}
     expiration-ms: 86400000
   otp:
     expiry-minutes: 10
 
 frontend:
   url: ${FRONTEND_URL:http://localhost:5173}
+
+cloudinary:
+  cloud-name: ${CLOUDINARY_CLOUD_NAME:}
+  api-key: ${CLOUDINARY_API_KEY:}
+  api-secret: ${CLOUDINARY_API_SECRET:}
 
 eureka:
   instance:

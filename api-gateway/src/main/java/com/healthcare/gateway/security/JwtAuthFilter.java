@@ -47,9 +47,14 @@ public class JwtAuthFilter extends AbstractGatewayFilterFactory<JwtAuthFilter.Co
                 // Forward user context to downstream services via headers
                 ServerWebExchange mutatedExchange = exchange.mutate()
                         .request(r -> r
-                                .header("X-User-Email", claims.getSubject())
-                                .header("X-User-Role", String.valueOf(claims.get("role")))
-                                .header("X-User-Id", String.valueOf(claims.get("userId")))
+                                .headers(headers -> {
+                                    headers.remove("X-User-Email");
+                                    headers.remove("X-User-Role");
+                                    headers.remove("X-User-Id");
+                                    headers.add("X-User-Email", claims.getSubject());
+                                    headers.add("X-User-Role", String.valueOf(claims.get("role")));
+                                    headers.add("X-User-Id", String.valueOf(claims.get("userId")));
+                                })
                         )
                         .build();
 

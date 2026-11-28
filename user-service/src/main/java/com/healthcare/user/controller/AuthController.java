@@ -41,6 +41,24 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<AuthResponseDTO> login(@Valid @RequestBody LoginRequestDTO request) {
         AuthResponseDTO response = authService.login(request);
+        if (response == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
         return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<MessageResponseDTO> forgotPassword(@Valid @RequestBody ForgotPasswordRequestDTO request) {
+        return ResponseEntity.ok(new MessageResponseDTO(authService.forgotPassword(request.getEmail())));
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<MessageResponseDTO> resetPassword(@Valid @RequestBody ResetPasswordRequestDTO request) {
+        return ResponseEntity.ok(new MessageResponseDTO(authService.resetPassword(request.getToken(), request.getNewPassword())));
+    }
+
+    @PostMapping("/verify-reset-token")
+    public ResponseEntity<Boolean> verifyResetToken(@Valid @RequestBody VerifyResetTokenRequestDTO request) {
+        return ResponseEntity.ok(authService.verifyResetToken(request.getEmail(), request.getToken()));
     }
 }

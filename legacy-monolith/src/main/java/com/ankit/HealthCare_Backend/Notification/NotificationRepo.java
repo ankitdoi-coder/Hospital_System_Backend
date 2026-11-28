@@ -9,6 +9,7 @@ import org.springframework.stereotype.Repository;
 public interface NotificationRepo extends JpaRepository<NotificationEntity, Long> {
     //finds All notification from db
     List<NotificationEntity> findByReceiverIdOrderByCreatedAtDesc(Long receiverId);
+    Optional<NotificationEntity> findByIdAndReceiverId(Long id, Long receiverId);
 
     //count the undread Messages 
     long countByReceiverIdAndIsReadFalse(Long receiverId);

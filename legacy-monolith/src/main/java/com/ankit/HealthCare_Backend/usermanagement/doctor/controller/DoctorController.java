@@ -60,10 +60,11 @@ public class DoctorController {
     @ApiResponse(responseCode = "200", description = "Appointment list returned")
     @GetMapping("/appointments/my")
     public ResponseEntity<Page<AppointmentDTO>> getUpcomingAppointments(
+        @org.springframework.web.bind.annotation.RequestHeader("X-User-Id") Long userId,
         @RequestParam(defaultValue="0") int page,
         @RequestParam(defaultValue="10") int size
     ) {
-        Page<AppointmentDTO> upcomingAppointments = doctorService.myUpcomingAppointments(PageRequest.of(page,size));
+        Page<AppointmentDTO> upcomingAppointments = doctorService.myUpcomingAppointments(PageRequest.of(page,size), userId);
         return ResponseEntity.ok(upcomingAppointments);
     }
 
@@ -71,10 +72,11 @@ public class DoctorController {
     @ApiResponse(responseCode = "200", description = "Patient list returned")
     @GetMapping("/patients")
     public ResponseEntity<Page<PatientDTO>> getMyPatients(
+        @org.springframework.web.bind.annotation.RequestHeader("X-User-Id") Long userId,
         @RequestParam(defaultValue="0") int page,
         @RequestParam(defaultValue="10") int size
     ) {
-        Page<PatientDTO> patients = doctorService.getMyPatients(PageRequest.of(page, size));
+        Page<PatientDTO> patients = doctorService.getMyPatients(PageRequest.of(page, size), userId);
         return ResponseEntity.ok(patients);
     }
 
@@ -108,8 +110,9 @@ public class DoctorController {
     @Operation(summary = "Get my prescriptions", description = "Returns all prescriptions created by the logged-in doctor")
     @ApiResponse(responseCode = "200", description = "Prescription list returned")
     @GetMapping("/prescriptions")
-    public ResponseEntity<List<PrescriptionDTO>> getMyPrescriptions() {
-        List<PrescriptionDTO> prescriptions = doctorService.getMyPrescriptions();
+    public ResponseEntity<List<PrescriptionDTO>> getMyPrescriptions(
+            @org.springframework.web.bind.annotation.RequestHeader("X-User-Id") Long userId) {
+        List<PrescriptionDTO> prescriptions = doctorService.getMyPrescriptions(userId);
         return ResponseEntity.ok(prescriptions);
     }
 }

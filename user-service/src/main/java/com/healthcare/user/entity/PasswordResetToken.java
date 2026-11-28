@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 @Data
 @Entity
 @NoArgsConstructor
-@Table(name = "password_reset_tokens")
+@Table(name = "user_password_reset_tokens")
 public class PasswordResetToken {
 
     @Id
@@ -19,18 +19,17 @@ public class PasswordResetToken {
     @Column(nullable = false, unique = true)
     private String token;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id", nullable = false)
-    private User user;
+    @Column(name = "user_id", nullable = false)
+    private Long userId;
 
     @Column(nullable = false)
     private LocalDateTime expiryDate;
 
     private boolean used = false;
 
-    public PasswordResetToken(String token, User user) {
+    public PasswordResetToken(String token, Long userId) {
         this.token = token;
-        this.user = user;
+        this.userId = userId;
         this.expiryDate = LocalDateTime.now().plusMinutes(10);
     }
 }

@@ -3,12 +3,14 @@ package com.ankit.HealthCare_Backend;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
 
 import com.ankit.HealthCare_Backend.authentication.security.AppProperties;
 
 import io.github.cdimascio.dotenv.Dotenv;
 
 @SpringBootApplication
+@EnableDiscoveryClient
 @EnableConfigurationProperties(AppProperties.class)
 public class HealthCareBackendApplication {
 

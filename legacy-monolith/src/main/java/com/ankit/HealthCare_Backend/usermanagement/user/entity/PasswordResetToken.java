@@ -33,6 +33,6 @@ public class PasswordResetToken extends BaseAuditEntity{
     public PasswordResetToken(String token, User user) {
         this.token = token;
         this.user = user;
-        this.expiryDate = LocalDateTime.now().plusHours(1); // Token expires in 1 hour
+        this.expiryDate = LocalDateTime.now().plusMinutes(10); // Token expires in 10 minutes
     }
 }

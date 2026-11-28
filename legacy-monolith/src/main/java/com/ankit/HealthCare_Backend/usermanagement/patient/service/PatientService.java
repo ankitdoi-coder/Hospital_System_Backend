@@ -11,9 +11,9 @@ import com.ankit.HealthCare_Backend.usermanagement.patient.dto.PatientDTO;
 
 public interface PatientService {
     List<DoctorDTO> getAllDoctors();
-    AppointmentDTO newAppointment(AppointmentDTO appointmentDTO, String patientEmail);
-    List<AppointmentDTO> getMyAppointments();
-    List<PrescriptionDTO> getMyPrescriptions();
+    AppointmentDTO newAppointment(AppointmentDTO appointmentDTO, Long patientUserId, String patientEmail);
+    List<AppointmentDTO> getMyAppointments(Long userId);
+    List<PrescriptionDTO> getMyPrescriptions(Long userId);
     PatientDTO getMyProfile();
     void makePayment(Long appointmentId);
     void cancelAppointment(Long appointmentId);

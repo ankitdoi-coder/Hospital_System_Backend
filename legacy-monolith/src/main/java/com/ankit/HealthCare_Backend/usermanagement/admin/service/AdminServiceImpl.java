@@ -77,7 +77,7 @@ public class AdminServiceImpl implements AdminService {
         dto.setFirstName(doctor.getFirstName());
         dto.setLastName(doctor.getLastName());
         dto.setEmail(doctor.getUser().getEmail());
-        dto.setExperience(doctor.getExperience());
+        dto.setExperience(doctor.getExperience() == null ? null : doctor.getExperience().toString());
         dto.setSpecialty(doctor.getSpecialty());
         dto.setProfilePicture(doctor.getProfilePicture());
         dto.setApproved(doctor.isApproved());

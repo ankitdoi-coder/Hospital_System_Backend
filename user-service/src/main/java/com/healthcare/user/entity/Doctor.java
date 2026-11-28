@@ -22,6 +22,9 @@ public class Doctor {
     @JoinColumn(name = "user_id", nullable = false, unique = true)
     private User user;
 
+    private String firstName;
+    private String lastName;
+
     @Column(nullable = false)
     private String specialization;
 
@@ -38,4 +41,13 @@ public class Doctor {
     @Column(name = "is_approved")
     @Builder.Default
     private boolean isApproved = true;
+
+    @Column(name = "profile_picture")
+    private String profilePicture;
+
+    private String phone;
+
+    private String address;
+
+    private java.time.LocalDate dateOfBirth;
 }

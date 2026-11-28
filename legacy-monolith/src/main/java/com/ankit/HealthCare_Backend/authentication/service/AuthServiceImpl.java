@@ -115,7 +115,10 @@ public class AuthServiceImpl implements AuthService {
             newDoctor.setSpecialty(registerRequest.getSpecialty());
             newDoctor.setUser(savedUser);
             newDoctor.setApproved(false);
-            newDoctor.setExperience(registerRequest.getExperience()); // set experience
+            String experience = registerRequest.getExperience();
+            if (experience != null && !experience.isBlank()) {
+                newDoctor.setExperience(Integer.valueOf(experience));
+            }
             doctorRepo.save(newDoctor);
 
             // Add doctor-specific details to the response
@@ -151,16 +154,17 @@ public class AuthServiceImpl implements AuthService {
     //Forgot Password Service
     @Override
     public String forgotPassword(String email) {
-        log.info("finding user by email"+email);
+        final String genericResponse = "If an account exists for that email, password reset instructions will be sent.";
+        log.info("Processing password reset request");
         User user = userRepo.findByEmail(email);
         if (user == null) {
-            throw new ResourceNotFoundException("User not found with email: " + email);
+            return genericResponse;
         }
 
        
         String roleName = user.getRole().getName();
         if (!"PATIENT".equalsIgnoreCase(roleName) && !"DOCTOR".equalsIgnoreCase(roleName)) {
-            throw new RuntimeException("Password reset is only available for patients and doctors");
+            return genericResponse;
         }
 
         // Delete any existing tokens for this user
@@ -187,9 +191,15 @@ public class AuthServiceImpl implements AuthService {
             "Regards,\n" +
             "Team HealthCare Copilot"
         );
-        mailSender.send(message);
-        log.info("send TOKEN to the MAIL ");
-        return "Password reset token Sent to Email Check";
+        try {
+            mailSender.send(message);
+            log.info("send TOKEN to the MAIL ");
+        } catch (Exception ex) {
+            // Roll back the orphaned token so it cannot be used if email delivery fails
+            passwordResetTokenRepo.delete(resetToken);
+            log.error("Failed to send password reset email", ex);
+        }
+        return genericResponse;
     }
 
     public boolean verifyResetToken(String email, String token) {

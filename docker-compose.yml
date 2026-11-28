@@ -64,8 +64,8 @@ services:
   # ==========================================
   user-service:
     build:
-      context: ./user-service
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: user-service/Dockerfile
     container_name: healthcare_user_service
     ports:
       - "8081:8081"
@@ -75,9 +75,17 @@ services:
       SPRING_DATASOURCE_USERNAME: root
       SPRING_DATASOURCE_PASSWORD: secretpassword
       EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE: http://eureka-server:8761/eureka/
-      JWT_SECRET: ${JWT_SECRET:-Y2hhaW5lZGRldmVsb3BlcjEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MA==}
+      JWT_SECRET: ${JWT_SECRET}
+      REDIS_HOST: redis-cache
+      REDIS_PORT: 6379
+      SMTP_HOST: ${SMTP_HOST:-smtp.brevo.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
     depends_on:
       mysql-db:
+        condition: service_healthy
+      redis-cache:
         condition: service_healthy
       eureka-server:
         condition: service_started
@@ -115,8 +123,8 @@ services:
   # ==========================================
   api-gateway:
     build:
-      context: ./api-gateway
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: api-gateway/Dockerfile
     container_name: healthcare_api_gateway
     ports:
       - "8080:8080"
@@ -129,6 +137,8 @@ services:
       user-service:
         condition: service_started
       appointment-service:
+        condition: service_started
+      core-service:
         condition: service_started
     networks:
       - healthcare-network
@@ -145,6 +155,48 @@ services:
       - "8090:8090"
     environment:
       GROQ_API_KEY: ${GROQ_API_KEY}
+    networks:
+      - healthcare-network
+
+  # ==========================================
+  # Microservice: Core Service (Legacy Monolith)
+  # Handles: patient, doctor, admin, notifications,
+  # prescriptions, payments, profile, chatbot
+  # ==========================================
+  core-service:
+    build:
+      context: ./legacy-monolith
+      dockerfile: Dockerfile
+    container_name: healthcare_core_service
+    ports:
+      - "8085:8085"
+    environment:
+      SERVER_PORT: 8085
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql-db:3306/healthcaredb?allowPublicKeyRetrieval=true&useSSL=false&createDatabaseIfNotExist=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: secretpassword
+      EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET}
+      REDIS_HOST: redis-cache
+      REDIS_PORT: 6379
+      CORS_ALLOWED_ORIGINS: http://localhost:5173,http://localhost:8080
+      SMTP_HOST: ${SMTP_HOST:-smtp.brevo.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      RAZORPAY_KEY: ${RAZORPAY_KEY:-}
+      RAZORPAY_SECRET: ${RAZORPAY_SECRET:-}
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+      redis-cache:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
     networks:
       - healthcare-network
 

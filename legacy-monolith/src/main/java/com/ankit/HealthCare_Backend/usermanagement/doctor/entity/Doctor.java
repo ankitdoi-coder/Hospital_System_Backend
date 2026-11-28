@@ -1,6 +1,5 @@
 package com.ankit.HealthCare_Backend.usermanagement.doctor.entity;
 
-import com.ankit.HealthCare_Backend.Audits.BaseAuditEntity;
 import com.ankit.HealthCare_Backend.usermanagement.user.entity.User;
 
 import jakarta.persistence.*;
@@ -14,7 +13,8 @@ import java.time.LocalDate;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class Doctor extends BaseAuditEntity{
+@Table(name = "doctors")
+public class Doctor {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -29,16 +29,16 @@ public class Doctor extends BaseAuditEntity{
     @Column(name = "last_name", nullable = false)
     private String lastName;
 
-    @Column(name = "specialty", nullable = false)
+    @Column(name = "specialization", nullable = false)
     private String specialty;
 
     @Column(name="is_approved",nullable = false)
     private boolean isApproved = false;
 
-    @Column(name = "experience", nullable = false)
-    private String experience; // in years
+    @Column(name = "experience_years")
+    private Integer experience;
 
-    @Column(name = "contact_number")
+    @Transient
     private String contactNumber;
 
     @Column(name="profile_picture")
@@ -50,7 +50,7 @@ public class Doctor extends BaseAuditEntity{
     @Column(name="phone")
     private String phone;
 
-    @Column(name="dob")
+    @Column(name="date_of_birth")
     private LocalDate dob;
 
 }

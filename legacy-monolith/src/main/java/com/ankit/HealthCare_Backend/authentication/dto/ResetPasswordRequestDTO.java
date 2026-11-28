@@ -13,8 +13,8 @@ public class ResetPasswordRequestDTO {
     @NotBlank(message = "Token cannot be blank")
     private String token;
 
-    @Schema(description = "New password (min 6 characters)", example = "NewPassword@123")
+    @Schema(description = "New password (12 to 72 characters)", example = "NewPassword@123")
     @NotBlank(message = "New password cannot be blank")
-    @Size(min = 6, message = "Password must be at least 6 characters")
+    @Size(min = 12, max = 72, message = "Password must be between 12 and 72 characters")
     private String newPassword;
 }

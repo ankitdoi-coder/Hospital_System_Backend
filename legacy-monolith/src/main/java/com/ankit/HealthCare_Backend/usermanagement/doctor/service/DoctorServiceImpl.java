@@ -72,7 +72,7 @@ public class DoctorServiceImpl implements DoctorService {
         dto.setFirstName(doctor.getFirstName());
         dto.setLastName(doctor.getLastName());
         dto.setSpecialty(doctor.getSpecialty());
-        dto.setExperience(doctor.getExperience());
+        dto.setExperience(doctor.getExperience() == null ? null : doctor.getExperience().toString());
         dto.setApproved(doctor.isApproved());
         dto.setEmail(email);
         dto.setProfilePicture(doctor.getProfilePicture());
@@ -101,7 +101,9 @@ public class DoctorServiceImpl implements DoctorService {
         if (doctorDTO.getFirstName() != null) doctor.setFirstName(doctorDTO.getFirstName());
         if (doctorDTO.getLastName() != null) doctor.setLastName(doctorDTO.getLastName());
         if (doctorDTO.getSpecialty() != null) doctor.setSpecialty(doctorDTO.getSpecialty());
-        if (doctorDTO.getExperience() != null) doctor.setExperience(doctorDTO.getExperience());
+        if (doctorDTO.getExperience() != null && !doctorDTO.getExperience().isBlank()) {
+            doctor.setExperience(Integer.valueOf(doctorDTO.getExperience()));
+        }
         if (doctorDTO.getAddress() != null) doctor.setAddress(doctorDTO.getAddress());
         if (doctorDTO.getPhone() != null) doctor.setPhone(doctorDTO.getPhone());
         if (doctorDTO.getContactNumber() != null) doctor.setContactNumber(doctorDTO.getContactNumber());
@@ -115,7 +117,7 @@ public class DoctorServiceImpl implements DoctorService {
         response.setFirstName(doctor.getFirstName());
         response.setLastName(doctor.getLastName());
         response.setSpecialty(doctor.getSpecialty());
-        response.setExperience(doctor.getExperience());
+        response.setExperience(doctor.getExperience() == null ? null : doctor.getExperience().toString());
         response.setApproved(doctor.isApproved());
         response.setEmail(email);
         response.setProfilePicture(doctor.getProfilePicture());
@@ -128,22 +130,10 @@ public class DoctorServiceImpl implements DoctorService {
 
     // Get upcoming appoinments of doctor
     @Override
-    public Page<AppointmentDTO> myUpcomingAppointments(Pageable pageable) {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || !auth.isAuthenticated() || auth instanceof AnonymousAuthenticationToken) {
-            throw new UnauthorizedException("Unauthenticated");
-        }
-
-        String email = auth.getName();
-
-        User user = userRepo.findByEmail(email);
-        if (user == null) {
-            throw new ResourceNotFoundException("User not found with Email " + email);
-        }
-
-        Doctor doctor = doctorRepo.findByUserId(user.getId());
+    public Page<AppointmentDTO> myUpcomingAppointments(Pageable pageable, Long userId) {
+        Doctor doctor = doctorRepo.findByUserId(userId);
         if (doctor == null) {
-            throw new ResourceNotFoundException("No doctor profile found for user: " + email);
+            throw new ResourceNotFoundException("No doctor profile found for user id: " + userId);
         }
 
         Long doctorId = doctor.getId();
@@ -156,21 +146,10 @@ public class DoctorServiceImpl implements DoctorService {
 
     // Get all patients who have appointments with this doctor
     @Override
-    public Page<PatientDTO> getMyPatients(Pageable pageable) { // <-- FIX 1: Use Pageable
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || !auth.isAuthenticated() || auth instanceof AnonymousAuthenticationToken) {
-            throw new UnauthorizedException("Unauthenticated");
-        }
-
-        String email = auth.getName();
-        User user = userRepo.findByEmail(email);
-        if (user == null) {
-            throw new ResourceNotFoundException("User not found with Email " + email);
-        }
-
-        Doctor doctor = doctorRepo.findByUserId(user.getId());
+    public Page<PatientDTO> getMyPatients(Pageable pageable, Long userId) {
+        Doctor doctor = doctorRepo.findByUserId(userId);
         if (doctor == null) {
-            throw new ResourceNotFoundException("No doctor profile found for user: " + email);
+            throw new ResourceNotFoundException("No doctor profile found for user id: " + userId);
         }
 
         Long doctorId = doctor.getId();
@@ -221,9 +200,7 @@ public class DoctorServiceImpl implements DoctorService {
         dto.setDob(patient.getDob());
         dto.setContactNumber(patient.getContactNumber());
         // Set email if user exists
-        if (patient.getUser() != null) {
-            dto.setEmail(patient.getUser().getEmail());
-        }
+        if (patient.getUser() != null) dto.setEmail(userRepo.findEmailById(patient.getUser().getId()));
         //sets the pfp
         dto.setProfilePicture(patient.getProfilePicture());
         return dto;
@@ -260,7 +237,7 @@ public class DoctorServiceImpl implements DoctorService {
 
         // email notification to patient
         SimpleMailMessage mail = new SimpleMailMessage();
-        mail.setTo(appointment.getPatient().getUser().getEmail());
+        mail.setTo(userRepo.findEmailById(appointment.getPatient().getUser().getId()));
         mail.setSubject("Appointment Status Update");
         mail.setText("Dear " + appointment.getPatient().getFirstName() + " " + appointment.getPatient().getLastName()
                 + ",\n\nYour appointment on " + appointment.getAppointmentDate()
@@ -273,21 +250,10 @@ public class DoctorServiceImpl implements DoctorService {
     }
 
     @Override
-    public List<PrescriptionDTO> getMyPrescriptions() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || !auth.isAuthenticated() || auth instanceof AnonymousAuthenticationToken) {
-            throw new UnauthorizedException("Unauthenticated");
-        }
-
-        String email = auth.getName();
-        User user = userRepo.findByEmail(email);
-        if (user == null) {
-            throw new ResourceNotFoundException("User not found with Email " + email);
-        }
-
-        Doctor doctor = doctorRepo.findByUserId(user.getId());
+    public List<PrescriptionDTO> getMyPrescriptions(Long userId) {
+        Doctor doctor = doctorRepo.findByUserId(userId);
         if (doctor == null) {
-            throw new ResourceNotFoundException("No doctor profile found for user: " + email);
+            throw new ResourceNotFoundException("No doctor profile found for user id: " + userId);
         }
 
         Long doctorId = doctor.getId();

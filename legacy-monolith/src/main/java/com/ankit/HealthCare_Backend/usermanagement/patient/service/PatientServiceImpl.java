@@ -84,7 +84,7 @@ public class PatientServiceImpl implements PatientService {
         dto.setSpecialty(doctor.getSpecialty());
         dto.setApproved(doctor.isApproved());
         dto.setEmail(doctor.getUser().getEmail());
-        dto.setExperience(doctor.getExperience());
+        dto.setExperience(doctor.getExperience() == null ? null : doctor.getExperience().toString());
         dto.setProfilePicture(doctor.getProfilePicture());
         // Add other fields as needed
         return dto;
@@ -122,14 +122,8 @@ public class PatientServiceImpl implements PatientService {
     // newAppointment
     @Override
     @Transactional
-    public AppointmentDTO newAppointment(AppointmentDTO appointmentDTO, String patientEmail) {
-        // 1. Find patient by user email
-        User user = userRepo.findByEmail(patientEmail);
-        if (user == null) {
-            throw new ResourceNotFoundException("User not found: " + patientEmail);
-        }
-
-        Patient patient = patientRepo.findByUserId(user.getId());
+    public AppointmentDTO newAppointment(AppointmentDTO appointmentDTO, Long patientUserId, String patientEmail) {
+        Patient patient = patientRepo.findByUserId(patientUserId);
         if (patient == null) {
             throw new ResourceNotFoundException("No patient profile found for user: " + patientEmail);
         }
@@ -155,29 +149,29 @@ public class PatientServiceImpl implements PatientService {
         // we fire 2 notification here
         // first for the Patient in Application and Email as well
 
-        notiService.createNotification(user.getId(),
+        notiService.createNotification(patientUserId,
                 "Your Appointment Booked with Doctor :" + doctor.getFirstName() + doctor.getLastName(),
                 doctor.getUser().getId(), NotificationType.APPOINTMENT);
-        log.info("In Application Notification is created for :-" + user.getEmail());
-        log.info("Sending Notification on the Email as well" + user.getEmail());
+        log.info("In Application Notification is created for :-{}", patientEmail);
+        log.info("Sending Notification on the Email as well {}", patientEmail);
 
         SimpleMailMessage message1 = new SimpleMailMessage();
-        message1.setTo(user.getEmail());
+        message1.setTo(patientEmail);
         message1.setSubject("Appointment Confirmation");
         message1.setText(
                 "Dear " + patient.getFirstName() + " " + patient.getLastName() + ",\n\nYour appointment with Dr. "
                         + doctor.getFirstName() + " " + doctor.getLastName() + " has been booked for "
                         + appointmentDTO.getAppointmentDate() + ".\n\nThank you for choosing our healthcare services.");
         mailSender.send(message1);
-        log.info("Email Sent Successfully to the Patient" + user.getEmail());
+        log.info("Email Sent Successfully to the Patient {}", patientEmail);
 
         // Second for the Doctor
         notiService.createNotification(doctor.getUser().getId(),
                 "You have new Appointment from Patient :" + patient.getFirstName() + patient.getLastName(),
-                user.getId(), NotificationType.APPOINTMENT);
+                patientUserId, NotificationType.APPOINTMENT);
 
         SimpleMailMessage message2 = new SimpleMailMessage();
-        message2.setTo(doctor.getUser().getEmail());
+        message2.setTo(userRepo.findEmailById(doctor.getUser().getId()));
         message2.setSubject("New Appointment");
         message2.setText(
                 "Dear Dr. " + doctor.getFirstName() + " " + doctor.getLastName()
@@ -187,7 +181,7 @@ public class PatientServiceImpl implements PatientService {
 
         mailSender.send(message2);
 
-        log.info("Email Sent Successfully to the Doctor" + doctor.getUser().getEmail());
+        log.info("Email Sent Successfully to the Doctor {}", message2.getTo());
 
         // 5. Convert back to DTO
         return convertToAppointmentDto(savedAppointment);
@@ -195,22 +189,10 @@ public class PatientServiceImpl implements PatientService {
 
     // My appointments
     @Override
-    public List<AppointmentDTO> getMyAppointments() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || !auth.isAuthenticated() || auth instanceof AnonymousAuthenticationToken) {
-            throw new UnauthorizedException("Unauthenticated");
-        }
-
-        String email = auth.getName();
-
-        User user = userRepo.findByEmail(email);
-        if (user == null) {
-            throw new ResourceNotFoundException("User not found: " + email);
-        }
-
-        Patient patient = patientRepo.findByUserId(user.getId());
+    public List<AppointmentDTO> getMyAppointments(Long userId) {
+        Patient patient = patientRepo.findByUserId(userId);
         if (patient == null) {
-            throw new ResourceNotFoundException("No patient profile found for user: " + email);
+            throw new ResourceNotFoundException("No patient profile found for user id: " + userId);
         }
 
         Long patientId = patient.getId();
@@ -223,21 +205,10 @@ public class PatientServiceImpl implements PatientService {
 
     // get Prescription
     @Override
-    public List<PrescriptionDTO> getMyPrescriptions() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || !auth.isAuthenticated() || auth instanceof AnonymousAuthenticationToken) {
-            throw new UnauthorizedException("Unauthenticated");
-        }
-
-        String email = auth.getName();
-        User user = userRepo.findByEmail(email);
-        if (user == null) {
-            throw new ResourceNotFoundException("User not found: " + email);
-        }
-
-        Patient patient = patientRepo.findByUserId(user.getId());
+    public List<PrescriptionDTO> getMyPrescriptions(Long userId) {
+        Patient patient = patientRepo.findByUserId(userId);
         if (patient == null) {
-            throw new ResourceNotFoundException("No patient profile found for user: " + email);
+            throw new ResourceNotFoundException("No patient profile found for user id: " + userId);
         }
 
         List<Appointment> appointments = appointmentRepo.findByPatientId(patient.getId());

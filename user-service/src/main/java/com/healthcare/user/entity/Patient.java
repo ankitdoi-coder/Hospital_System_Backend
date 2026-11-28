@@ -24,6 +24,9 @@ public class Patient {
     @JoinColumn(name = "user_id", nullable = false, unique = true)
     private User user;
 
+    private String firstName;
+    private String lastName;
+
     @Column(name = "date_of_birth")
     private LocalDate dateOfBirth;
 
@@ -37,4 +40,7 @@ public class Patient {
 
     @Column(name = "emergency_contact")
     private String emergencyContact;
+
+    @Column(name = "profile_picture")
+    private String profilePicture;
 }

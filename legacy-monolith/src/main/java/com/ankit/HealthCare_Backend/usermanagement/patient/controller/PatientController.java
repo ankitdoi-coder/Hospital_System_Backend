@@ -56,25 +56,26 @@ public class PatientController {
     @PostMapping("/appointments/new")
     public ResponseEntity<AppointmentDTO> newAppointment(
             @Valid @RequestBody AppointmentDTO appointmentDTO,
+            @org.springframework.web.bind.annotation.RequestHeader("X-User-Id") Long userId,
             Authentication authentication) {
         String patientEmail = authentication.getName();
-        AppointmentDTO newAppointment = patientService.newAppointment(appointmentDTO, patientEmail);
+        AppointmentDTO newAppointment = patientService.newAppointment(appointmentDTO, userId, patientEmail);
         return ResponseEntity.ok(newAppointment);
     }
 
     @Operation(summary = "Get my appointment history", description = "Returns all appointments (past and upcoming) for the logged-in patient")
     @ApiResponse(responseCode = "200", description = "Appointment list returned")
     @GetMapping("/appointments/my")
-    public ResponseEntity<List<AppointmentDTO>> myAppointments() {
-        List<AppointmentDTO> appointments = patientService.getMyAppointments();
+    public ResponseEntity<List<AppointmentDTO>> myAppointments(@org.springframework.web.bind.annotation.RequestHeader("X-User-Id") Long userId) {
+        List<AppointmentDTO> appointments = patientService.getMyAppointments(userId);
         return ResponseEntity.ok(appointments);
     }
 
     @Operation(summary = "Get my prescriptions", description = "Returns all prescriptions issued to the logged-in patient")
     @ApiResponse(responseCode = "200", description = "Prescription list returned")
     @GetMapping("/prescriptions")
-    public ResponseEntity<List<PrescriptionDTO>> myPrescriptions() {
-        List<PrescriptionDTO> prescriptions = patientService.getMyPrescriptions();
+    public ResponseEntity<List<PrescriptionDTO>> myPrescriptions(@org.springframework.web.bind.annotation.RequestHeader("X-User-Id") Long userId) {
+        List<PrescriptionDTO> prescriptions = patientService.getMyPrescriptions(userId);
         return ResponseEntity.ok(prescriptions);
     }
 

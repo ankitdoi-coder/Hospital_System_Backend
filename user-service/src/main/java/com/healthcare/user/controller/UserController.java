@@ -53,4 +53,5 @@ public class UserController {
     public ResponseEntity<List<PatientResponseDTO>> getAllPatients() {
         return ResponseEntity.ok(userService.getAllPatients());
     }
+
 }

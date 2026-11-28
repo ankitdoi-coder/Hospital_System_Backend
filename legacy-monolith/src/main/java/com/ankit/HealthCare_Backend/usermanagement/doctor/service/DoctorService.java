@@ -14,11 +14,11 @@ import com.ankit.HealthCare_Backend.usermanagement.patient.dto.PatientDTO;
 import io.swagger.v3.oas.annotations.parameters.RequestBody;
 
 public interface DoctorService {
-    Page<AppointmentDTO> myUpcomingAppointments(Pageable pageable);
-    Page<PatientDTO> getMyPatients(Pageable pageable);
+    Page<AppointmentDTO> myUpcomingAppointments(Pageable pageable, Long userId);
+    Page<PatientDTO> getMyPatients(Pageable pageable, Long userId);
     PrescriptionDTO createPrescription(@RequestBody PrescriptionDTO prescriptionDTO);
     AppointmentDTO updateAppointmentStatus(Long id, UpdateStatusDTO status);
-    List<PrescriptionDTO> getMyPrescriptions();
+    List<PrescriptionDTO> getMyPrescriptions(Long userId);
     DoctorDTO getMyProfile();
     DoctorDTO updateMyProfile(DoctorDTO doctorDTO);
 }

@@ -15,7 +15,12 @@ import org.springframework.stereotype.Service;
 
 import java.security.Key;
 import java.util.Date;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
 import java.util.function.Function;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.GrantedAuthority;
 import java.util.stream.Collectors;
 
 @Service
@@ -36,6 +41,32 @@ public class JwtService {
     // find the username from the token
     public String extractUsername(String token) {
         return extractClaim(token, Claims::getSubject);
+    }
+
+    public List<GrantedAuthority> extractAuthorities(String token) {
+        Claims claims = extractClaims(token);
+        Object roles = claims.get("roles");
+        if (roles instanceof Collection<?> roleCollection) {
+            return roleCollection.stream()
+                    .map(String::valueOf)
+                    .map(SimpleGrantedAuthority::new)
+                    .map(GrantedAuthority.class::cast)
+                    .toList();
+        }
+
+        Object role = claims.get("role");
+        if (role == null) return List.of();
+        String authority = String.valueOf(role);
+        if (!authority.startsWith("ROLE_")) authority = "ROLE_" + authority;
+        return List.of(new SimpleGrantedAuthority(authority));
+    }
+
+    private Claims extractClaims(String token) {
+        return Jwts.parserBuilder()
+                .setSigningKey(getSignInKey())
+                .build()
+                .parseClaimsJws(token)
+                .getBody();
     }
 
     // Token Generator

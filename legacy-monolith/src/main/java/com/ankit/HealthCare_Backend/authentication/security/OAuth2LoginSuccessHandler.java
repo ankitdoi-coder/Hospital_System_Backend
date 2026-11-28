@@ -34,10 +34,10 @@ public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHan
     private final RoleRepository roleRepository;
     private final PatientRepository patientRepository; // Inject PatientRepository
 
-    @Value("${app.oauth2.redirectUri}")
+    @Value("${app.oauth2.redirectUri:http://localhost:5173/oauth2/redirect}")
     private String redirectUri;
 
-    @Value("${app.oauth2.callbackUri}")
+    @Value("${app.oauth2.callbackUri:http://localhost:8080/login/oauth2/code/google}")
     private String callbackUri;
 
     @Override

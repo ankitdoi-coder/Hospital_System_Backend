@@ -3,7 +3,7 @@ server:
 
 app:
   jwt:
-    secret: ${JWT_SECRET:Y2hhaW5lZGRldmVsb3BlcjEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MA==}
+    secret: ${JWT_SECRET}
 
 spring:
   application:
@@ -13,26 +13,51 @@ spring:
       - org.springframework.boot.autoconfigure.security.reactive.ReactiveUserDetailsServiceAutoConfiguration
       - org.springframework.boot.autoconfigure.security.reactive.ReactiveSecurityAutoConfiguration
   cloud:
+    loadbalancer:
+      cache:
+        ttl: 5s
+        capacity: 256
     gateway:
       discovery:
         locator:
           enabled: false
       routes:
-        # Route 1: Auth endpoints — PUBLIC (no JWT filter)
+        # Route 1: Primary Auth endpoints (user-service) — PUBLIC
         - id: user-service-auth
           uri: lb://USER-SERVICE
           predicates:
+            - Path=/api/auth/login, /api/auth/register, /api/auth/send-otp, /api/auth/verify-otp, /api/auth/forgot-password, /api/auth/reset-password, /api/auth/verify-reset-token
+
+        # Route 2: Remaining Auth endpoints (forgot-password, reset-password, logout) — PUBLIC
+        - id: core-service-auth
+          uri: http://core-service:8085
+          predicates:
             - Path=/api/auth/**
 
-        # Route 2: Protected user/patient/doctor/admin endpoints — JWT required
+        # Route 3: Public Communication endpoints (Contact Us / Enquiry) — PUBLIC
+        - id: core-service-communication
+          uri: http://core-service:8085
+          predicates:
+            - Path=/api/communication/**
+
+        # Route 4: Protected user-service endpoints — JWT required
         - id: user-service-protected
           uri: lb://USER-SERVICE
           predicates:
-            - Path=/api/users/**, /api/patients/**, /api/doctors/**, /api/admin/**
+            - Path=/api/users/**, /api/patient/profile, /api/doctor/profile, /api/patient/doctors, /api/profile/**
           filters:
             - JwtAuthFilter
 
-        # Route 3: Appointment Service — JWT required
+        # Account administration is owned by user-service; operational admin
+        # endpoints such as billing and enquiries remain in core-service.
+        - id: user-service-account-admin
+          uri: lb://USER-SERVICE
+          predicates:
+            - Path=/api/admin/doctors, /api/admin/doctors/**, /api/admin/patients
+          filters:
+            - JwtAuthFilter
+
+        # Route 5: Appointment Service — JWT required
         - id: appointment-service
           uri: lb://APPOINTMENT-SERVICE
           predicates:
@@ -40,23 +65,15 @@ spring:
           filters:
             - JwtAuthFilter
 
-        # Route 4: Prescription Service — JWT required
-        - id: prescription-service
-          uri: lb://PRESCRIPTION-SERVICE
+        # Route 6: Core Service (Patient, Doctor, Admin, Notifications, Prescriptions, Payments, Billing, Profile) — JWT required
+        - id: core-service-protected
+          uri: http://core-service:8085
           predicates:
-            - Path=/api/prescriptions/**
+            - Path=/api/patient/appointments/**, /api/patient/prescriptions, /api/doctor/appointments/**, /api/doctor/patients, /api/doctor/prescription, /api/doctor/prescriptions/**, /api/patients/**, /api/doctors/**, /api/admin/**, /api/notifications/**, /api/prescriptions/**, /api/payments/**, /api/billing/**
           filters:
             - JwtAuthFilter
 
-        # Route 5: Payment Service — JWT required
-        - id: payment-service
-          uri: lb://PAYMENT-SERVICE
-          predicates:
-            - Path=/api/payments/**, /api/billing/**
-          filters:
-            - JwtAuthFilter
-
-        # Route 6: GenAI Service — PUBLIC (AI symptom checker, no auth needed)
+        # Route 7: GenAI Service — PUBLIC (AI symptom checker, no auth needed)
         - id: genai-service
           uri: http://genai-service:8090
           predicates:
@@ -92,6 +109,7 @@ eureka:
       defaultZone: http://localhost:8761/eureka/
     fetch-registry: true
     register-with-eureka: true
+    registry-fetch-interval-seconds: 5
 
 management:
   endpoints:
