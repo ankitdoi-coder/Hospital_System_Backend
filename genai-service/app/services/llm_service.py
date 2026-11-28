@@ -5,7 +5,7 @@ from langchain.prompts import ChatPromptTemplate
 from app.models.schemas import SymptomResponse, ConditionResult
 
 llm = ChatGroq(
-    model="llama-3.1-8b-instant",
+    model=os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"),
     api_key=os.getenv("GROQ_API_KEY"),
     temperature=0.3,
 )
