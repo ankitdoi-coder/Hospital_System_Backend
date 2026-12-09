@@ -244,7 +244,11 @@ public class DoctorServiceImpl implements DoctorService {
                 + " with Dr. " + appointment.getDoctor().getFirstName() + " " + appointment.getDoctor().getLastName()
                 + " has been updated to: " + status.getStatus()
                 + ".\n\nPlease check your dashboard for more details.");
-        mailSender.send(mail);
+        try {
+            mailSender.send(mail);
+        } catch (Exception e) {
+            // Non-blocking: appointment status update succeeds even if SMTP is unconfigured
+        }
 
         return convertToAppointmentDto(savedAppointment);
     }

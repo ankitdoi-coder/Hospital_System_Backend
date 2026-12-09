@@ -162,8 +162,12 @@ public class PatientServiceImpl implements PatientService {
                 "Dear " + patient.getFirstName() + " " + patient.getLastName() + ",\n\nYour appointment with Dr. "
                         + doctor.getFirstName() + " " + doctor.getLastName() + " has been booked for "
                         + appointmentDTO.getAppointmentDate() + ".\n\nThank you for choosing our healthcare services.");
-        mailSender.send(message1);
-        log.info("Email Sent Successfully to the Patient {}", patientEmail);
+        try {
+            mailSender.send(message1);
+            log.info("Email Sent Successfully to the Patient {}", patientEmail);
+        } catch (Exception e) {
+            log.warn("Could not send appointment confirmation email to patient {}: {}", patientEmail, e.getMessage());
+        }
 
         // Second for the Doctor
         notiService.createNotification(doctor.getUser().getId(),
@@ -179,9 +183,12 @@ public class PatientServiceImpl implements PatientService {
                         + patient.getFirstName() + " " + patient.getLastName() + " scheduled for "
                         + appointmentDTO.getAppointmentDate() + ".\n\nPlease check your dashboard for more details.");
 
-        mailSender.send(message2);
-
-        log.info("Email Sent Successfully to the Doctor {}", message2.getTo());
+        try {
+            mailSender.send(message2);
+            log.info("Email Sent Successfully to the Doctor {}", message2.getTo());
+        } catch (Exception e) {
+            log.warn("Could not send appointment notification email to doctor: {}", e.getMessage());
+        }
 
         // 5. Convert back to DTO
         return convertToAppointmentDto(savedAppointment);
