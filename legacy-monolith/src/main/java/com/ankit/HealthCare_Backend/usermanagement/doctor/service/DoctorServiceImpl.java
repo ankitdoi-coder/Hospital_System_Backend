@@ -1,6 +1,7 @@
 package com.ankit.HealthCare_Backend.usermanagement.doctor.service;
 
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,8 +31,8 @@ import com.ankit.HealthCare_Backend.Exception.ResourceNotFoundException;
 import com.ankit.HealthCare_Backend.Exception.UnauthorizedException;
 import com.ankit.HealthCare_Backend.usermanagement.user.entity.User;
 import com.ankit.HealthCare_Backend.usermanagement.user.repository.UserRepository;
-import com.ankit.HealthCare_Backend.Notification.NotificationService;
-import com.ankit.HealthCare_Backend.Notification.NotificationType;
+import com.ankit.HealthCare_Backend.Notification.AppointmentNotificationEvent;
+import com.ankit.HealthCare_Backend.Notification.NotificationEventProducer;
 
 @Service
 public class DoctorServiceImpl implements DoctorService {
@@ -46,9 +47,7 @@ public class DoctorServiceImpl implements DoctorService {
     private PrescriptionRepository prescriptionRepo;
 
     @Autowired
-    private NotificationService notiService;
-    @Autowired
-    private JavaMailSender mailSender;
+    private NotificationEventProducer notificationEventProducer;
 
     // Get upcoming appoinments of doctor
     @Override
@@ -227,28 +226,20 @@ public class DoctorServiceImpl implements DoctorService {
         appointment.setStatus(status.getStatus());
         Appointment savedAppointment = appointmentRepo.save(appointment);
 
-        // in-app notification to patient
-        notiService.createNotification(
-                appointment.getPatient().getUser().getId(),
-                "Your appointment status has been updated to: " + status.getStatus() + " by Dr. "
-                        + appointment.getDoctor().getFirstName() + " " + appointment.getDoctor().getLastName(),
-                appointment.getDoctor().getUser().getId(),
-                NotificationType.APPOINTMENT);
-
-        // email notification to patient
-        SimpleMailMessage mail = new SimpleMailMessage();
-        mail.setTo(userRepo.findEmailById(appointment.getPatient().getUser().getId()));
-        mail.setSubject("Appointment Status Update");
-        mail.setText("Dear " + appointment.getPatient().getFirstName() + " " + appointment.getPatient().getLastName()
-                + ",\n\nYour appointment on " + appointment.getAppointmentDate()
-                + " with Dr. " + appointment.getDoctor().getFirstName() + " " + appointment.getDoctor().getLastName()
-                + " has been updated to: " + status.getStatus()
-                + ".\n\nPlease check your dashboard for more details.");
-        try {
-            mailSender.send(mail);
-        } catch (Exception e) {
-            // Non-blocking: appointment status update succeeds even if SMTP is unconfigured
-        }
+        // Publish appointment-status-updated event to Kafka (notification-service handles DB + SSE + async email)
+        String patientEmail = userRepo.findEmailById(appointment.getPatient().getUser().getId());
+        notificationEventProducer.publishAppointmentEvent(AppointmentNotificationEvent.builder()
+                .eventId(UUID.randomUUID().toString())
+                .eventType("APPOINTMENT_STATUS_UPDATED")
+                .appointmentId(savedAppointment.getId())
+                .patientUserId(appointment.getPatient().getUser().getId())
+                .patientEmail(patientEmail)
+                .patientName(appointment.getPatient().getFirstName() + " " + appointment.getPatient().getLastName())
+                .doctorUserId(appointment.getDoctor().getUser().getId())
+                .doctorName(appointment.getDoctor().getFirstName() + " " + appointment.getDoctor().getLastName())
+                .appointmentDate(String.valueOf(appointment.getAppointmentDate()))
+                .status(String.valueOf(status.getStatus()))
+                .build());
 
         return convertToAppointmentDto(savedAppointment);
     }

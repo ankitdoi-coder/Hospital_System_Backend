@@ -1,6 +1,7 @@
 package com.ankit.HealthCare_Backend.usermanagement.patient.service;
 
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,8 +37,8 @@ import com.ankit.HealthCare_Backend.usermanagement.user.repository.UserRepositor
 
 import lombok.extern.slf4j.Slf4j;
 
-import com.ankit.HealthCare_Backend.Notification.NotificationService;
-import com.ankit.HealthCare_Backend.Notification.NotificationType;
+import com.ankit.HealthCare_Backend.Notification.AppointmentNotificationEvent;
+import com.ankit.HealthCare_Backend.Notification.NotificationEventProducer;
 
 @Service
 @Slf4j
@@ -59,11 +60,10 @@ public class PatientServiceImpl implements PatientService {
     private PrescriptionRepository prescriptionRepo;
 
     @Autowired
+    private NotificationEventProducer notificationEventProducer;
+
+    @Autowired
     private BillingRepository billingRepo;
-    @Autowired
-    private NotificationService notiService;
-    @Autowired
-    private JavaMailSender mailSender;
 
     // Get All Doctors
     @Override
@@ -144,51 +144,21 @@ public class PatientServiceImpl implements PatientService {
         // 3. Save the new appointment
         Appointment savedAppointment = appointmentRepo.save(newAppointment);
 
-        // 4.create new Notification for patient
-
-        // we fire 2 notification here
-        // first for the Patient in Application and Email as well
-
-        notiService.createNotification(patientUserId,
-                "Your Appointment Booked with Doctor :" + doctor.getFirstName() + doctor.getLastName(),
-                doctor.getUser().getId(), NotificationType.APPOINTMENT);
-        log.info("In Application Notification is created for :-{}", patientEmail);
-        log.info("Sending Notification on the Email as well {}", patientEmail);
-
-        SimpleMailMessage message1 = new SimpleMailMessage();
-        message1.setTo(patientEmail);
-        message1.setSubject("Appointment Confirmation");
-        message1.setText(
-                "Dear " + patient.getFirstName() + " " + patient.getLastName() + ",\n\nYour appointment with Dr. "
-                        + doctor.getFirstName() + " " + doctor.getLastName() + " has been booked for "
-                        + appointmentDTO.getAppointmentDate() + ".\n\nThank you for choosing our healthcare services.");
-        try {
-            mailSender.send(message1);
-            log.info("Email Sent Successfully to the Patient {}", patientEmail);
-        } catch (Exception e) {
-            log.warn("Could not send appointment confirmation email to patient {}: {}", patientEmail, e.getMessage());
-        }
-
-        // Second for the Doctor
-        notiService.createNotification(doctor.getUser().getId(),
-                "You have new Appointment from Patient :" + patient.getFirstName() + patient.getLastName(),
-                patientUserId, NotificationType.APPOINTMENT);
-
-        SimpleMailMessage message2 = new SimpleMailMessage();
-        message2.setTo(userRepo.findEmailById(doctor.getUser().getId()));
-        message2.setSubject("New Appointment");
-        message2.setText(
-                "Dear Dr. " + doctor.getFirstName() + " " + doctor.getLastName()
-                        + ",\n\nYou have a new appointment with Patient "
-                        + patient.getFirstName() + " " + patient.getLastName() + " scheduled for "
-                        + appointmentDTO.getAppointmentDate() + ".\n\nPlease check your dashboard for more details.");
-
-        try {
-            mailSender.send(message2);
-            log.info("Email Sent Successfully to the Doctor {}", message2.getTo());
-        } catch (Exception e) {
-            log.warn("Could not send appointment notification email to doctor: {}", e.getMessage());
-        }
+        // 4. Publish appointment-booked event to Kafka (notification-service handles DB + SSE + async email)
+        String doctorEmail = userRepo.findEmailById(doctor.getUser().getId());
+        notificationEventProducer.publishAppointmentEvent(AppointmentNotificationEvent.builder()
+                .eventId(UUID.randomUUID().toString())
+                .eventType("APPOINTMENT_BOOKED")
+                .appointmentId(savedAppointment.getId())
+                .patientUserId(patientUserId)
+                .patientEmail(patientEmail)
+                .patientName(patient.getFirstName() + " " + patient.getLastName())
+                .doctorUserId(doctor.getUser().getId())
+                .doctorEmail(doctorEmail)
+                .doctorName(doctor.getFirstName() + " " + doctor.getLastName())
+                .appointmentDate(String.valueOf(appointmentDTO.getAppointmentDate()))
+                .status(savedAppointment.getStatus().name())
+                .build());
 
         // 5. Convert back to DTO
         return convertToAppointmentDto(savedAppointment);

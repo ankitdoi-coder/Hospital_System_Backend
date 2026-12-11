@@ -65,11 +65,19 @@ spring:
           filters:
             - JwtAuthFilter
 
-        # Route 6: Core Service (Patient, Doctor, Admin, Notifications, Prescriptions, Payments, Billing, Profile) — JWT required
+        # Route 5b: Notification Service (Kafka + SSE) — JWT required
+        - id: notification-service
+          uri: lb://NOTIFICATION-SERVICE
+          predicates:
+            - Path=/api/notifications/**
+          filters:
+            - JwtAuthFilter
+
+        # Route 6: Core Service (Patient, Doctor, Admin, Prescriptions, Payments, Billing, Profile) — JWT required
         - id: core-service-protected
           uri: http://core-service:8085
           predicates:
-            - Path=/api/patient/appointments/**, /api/patient/prescriptions, /api/doctor/appointments/**, /api/doctor/patients, /api/doctor/prescription, /api/doctor/prescriptions/**, /api/patients/**, /api/doctors/**, /api/admin/**, /api/notifications/**, /api/prescriptions/**, /api/payments/**, /api/billing/**
+            - Path=/api/patient/appointments/**, /api/patient/prescriptions, /api/doctor/appointments/**, /api/doctor/patients, /api/doctor/prescription, /api/doctor/prescriptions/**, /api/patients/**, /api/doctors/**, /api/admin/**, /api/prescriptions/**, /api/payments/**, /api/billing/**
           filters:
             - JwtAuthFilter
 

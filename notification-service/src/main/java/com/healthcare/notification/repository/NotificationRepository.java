@@ -1,16 +1,15 @@
-package com.ankit.HealthCare_Backend.Notification;
+package com.healthcare.notification.repository;
 
-import java.util.*;
-
+import com.healthcare.notification.entity.NotificationEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
+import java.util.Optional;
+
 @Repository
-public interface NotificationRepo extends JpaRepository<NotificationEntity, Long> {
-    //finds All notification from db
+public interface NotificationRepository extends JpaRepository<NotificationEntity, Long> {
     List<NotificationEntity> findByReceiverIdOrderByCreatedAtDesc(Long receiverId);
     Optional<NotificationEntity> findByIdAndReceiverId(Long id, Long receiverId);
-
-    //count the undread Messages 
     long countByReceiverIdAndIsReadFalse(Long receiverId);
 }

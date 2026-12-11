@@ -1,4 +1,4 @@
-package com.ankit.HealthCare_Backend.Notification;
+package com.healthcare.notification.entity;
 
 public enum NotificationType {
     APPOINTMENT,
