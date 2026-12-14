@@ -38,7 +38,7 @@ spring:
         - id: core-service-communication
           uri: http://core-service:8085
           predicates:
-            - Path=/api/communication/**
+            - Path=/api/communication/**, /api/contact, /api/contact/**
 
         # Route 4: Protected user-service endpoints — JWT required
         - id: user-service-protected
@@ -61,7 +61,7 @@ spring:
         - id: appointment-service
           uri: lb://APPOINTMENT-SERVICE
           predicates:
-            - Path=/api/appointments/**, /api/slots/**
+            - Path=/api/appointments/**, /api/slots/**, /api/patient/appointments/new, /api/patient/appointments/my, /api/patient/appointments/*/cancel, /api/doctor/appointments/**
           filters:
             - JwtAuthFilter
 
@@ -73,11 +73,11 @@ spring:
           filters:
             - JwtAuthFilter
 
-        # Route 6: Core Service (Patient, Doctor, Admin, Prescriptions, Payments, Billing, Profile) — JWT required
+        # Route 6: Core Service (Billing/Pay, Prescriptions, Payments, Admin) — JWT required
         - id: core-service-protected
           uri: http://core-service:8085
           predicates:
-            - Path=/api/patient/appointments/**, /api/patient/prescriptions, /api/doctor/appointments/**, /api/doctor/patients, /api/doctor/prescription, /api/doctor/prescriptions/**, /api/patients/**, /api/doctors/**, /api/admin/**, /api/prescriptions/**, /api/payments/**, /api/billing/**
+            - Path=/api/patient/appointments/*/pay, /api/patient/prescriptions, /api/doctor/patients, /api/doctor/prescription, /api/doctor/prescriptions/**, /api/patients/**, /api/doctors/**, /api/admin/**, /api/prescriptions/**, /api/payments/**, /api/billing/**
           filters:
             - JwtAuthFilter
 
@@ -99,6 +99,8 @@ spring:
             allowedOrigins:
               - "http://localhost:5173"
               - "http://localhost:3000"
+              - "http://129.203.90.45"
+              - "http://129.203.90.45:5173"
             allowedMethods:
               - GET
               - POST

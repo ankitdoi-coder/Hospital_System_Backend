@@ -21,4 +21,10 @@ public interface UserClient {
 
     @GetMapping("/api/users/doctors/{id}")
     DoctorDTO getDoctorById(@PathVariable("id") Long id);
+
+    @GetMapping("/api/users/patients/by-user/{userId}")
+    PatientDTO getPatientByUserId(@PathVariable("userId") Long userId);
+
+    @GetMapping("/api/users/doctors/by-user/{userId}")
+    DoctorDTO getDoctorByUserId(@PathVariable("userId") Long userId);
 }

@@ -14,12 +14,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import org.springframework.security.core.Authentication;
 
-import com.ankit.HealthCare_Backend.appointment.dto.AppointmentDTO;
-import com.ankit.HealthCare_Backend.appointment.entity.Appointment;
-import com.ankit.HealthCare_Backend.appointment.repository.AppointmentRepository;
+import com.ankit.HealthCare_Backend.client.AppointmentClient;
+import com.ankit.HealthCare_Backend.client.AppointmentSummaryDTO;
 import com.ankit.HealthCare_Backend.billing.entity.Billing;
 import com.ankit.HealthCare_Backend.billing.repository.BillingRepository;
-import com.ankit.HealthCare_Backend.core.enums.AppointmentStatusEnum;
 import com.ankit.HealthCare_Backend.core.enums.BillingStatus;
 import com.ankit.HealthCare_Backend.prescription.dto.PrescriptionDTO;
 import com.ankit.HealthCare_Backend.prescription.entity.Prescription;
@@ -48,7 +46,7 @@ public class PatientServiceImpl implements PatientService {
     DoctorRepository doctorRepo;
 
     @Autowired
-    AppointmentRepository appointmentRepo;
+    AppointmentClient appointmentClient;
 
     @Autowired
     private PatientRepository patientRepo;
@@ -90,96 +88,6 @@ public class PatientServiceImpl implements PatientService {
         return dto;
     }
 
-    private AppointmentDTO convertToAppointmentDto(Appointment appointment) {
-        AppointmentDTO dto = new AppointmentDTO();
-        dto.setId(appointment.getId());
-        dto.setPatientId(appointment.getPatient().getId());
-        dto.setDoctorId(appointment.getDoctor().getId());
-        dto.setDoctorFirstName(appointment.getDoctor().getFirstName());
-        dto.setDoctorLastName(appointment.getDoctor().getLastName());
-        dto.setDoctorSpecialty(appointment.getDoctor().getSpecialty());
-        dto.setAppointmentDate(appointment.getAppointmentDate());
-        dto.setAppointmentTime(appointment.getAppointmentTime());
-        dto.setReasonForVisit(appointment.getReasonForVisit());
-        dto.setStatus(appointment.getStatus());
-
-        // Get billing info
-        Billing billing = billingRepo.findAll().stream()
-                .filter(b -> b.getAppointment_id().getId().equals(appointment.getId()))
-                .findFirst().orElse(null);
-
-        if (billing != null) {
-            dto.setBillingStatus(billing.getBilling_status());
-            dto.setAmount(billing.getAmount());
-        } else {
-            dto.setBillingStatus(BillingStatus.UNPAID);
-            dto.setAmount(500);
-        }
-
-        return dto;
-    }
-
-    // newAppointment
-    @Override
-    @Transactional
-    public AppointmentDTO newAppointment(AppointmentDTO appointmentDTO, Long patientUserId, String patientEmail) {
-        Patient patient = patientRepo.findByUserId(patientUserId);
-        if (patient == null) {
-            throw new ResourceNotFoundException("No patient profile found for user: " + patientEmail);
-        }
-
-        Doctor doctor = doctorRepo.findById(appointmentDTO.getDoctorId())
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Doctor not found with id: " + appointmentDTO.getDoctorId()));
-
-        // 2. Create the appointment entity
-        Appointment newAppointment = new Appointment();
-        newAppointment.setPatient(patient);
-        newAppointment.setDoctor(doctor);
-        newAppointment.setAppointmentDate(appointmentDTO.getAppointmentDate());
-        newAppointment.setAppointmentTime(appointmentDTO.getAppointmentTime());
-        newAppointment.setReasonForVisit(appointmentDTO.getReasonForVisit());
-        newAppointment.setStatus(AppointmentStatusEnum.PENDING);
-
-        // 3. Save the new appointment
-        Appointment savedAppointment = appointmentRepo.save(newAppointment);
-
-        // 4. Publish appointment-booked event to Kafka (notification-service handles DB + SSE + async email)
-        String doctorEmail = userRepo.findEmailById(doctor.getUser().getId());
-        notificationEventProducer.publishAppointmentEvent(AppointmentNotificationEvent.builder()
-                .eventId(UUID.randomUUID().toString())
-                .eventType("APPOINTMENT_BOOKED")
-                .appointmentId(savedAppointment.getId())
-                .patientUserId(patientUserId)
-                .patientEmail(patientEmail)
-                .patientName(patient.getFirstName() + " " + patient.getLastName())
-                .doctorUserId(doctor.getUser().getId())
-                .doctorEmail(doctorEmail)
-                .doctorName(doctor.getFirstName() + " " + doctor.getLastName())
-                .appointmentDate(String.valueOf(appointmentDTO.getAppointmentDate()))
-                .status(savedAppointment.getStatus().name())
-                .build());
-
-        // 5. Convert back to DTO
-        return convertToAppointmentDto(savedAppointment);
-    }
-
-    // My appointments
-    @Override
-    public List<AppointmentDTO> getMyAppointments(Long userId) {
-        Patient patient = patientRepo.findByUserId(userId);
-        if (patient == null) {
-            throw new ResourceNotFoundException("No patient profile found for user id: " + userId);
-        }
-
-        Long patientId = patient.getId();
-        List<Appointment> appointments = appointmentRepo.findByPatientId(patientId);
-
-        return appointments.stream()
-                .map(appointment -> convertToAppointmentDto(appointment))
-                .collect(Collectors.toList());
-    }
-
     // get Prescription
     @Override
     public List<PrescriptionDTO> getMyPrescriptions(Long userId) {
@@ -188,23 +96,24 @@ public class PatientServiceImpl implements PatientService {
             throw new ResourceNotFoundException("No patient profile found for user id: " + userId);
         }
 
-        List<Appointment> appointments = appointmentRepo.findByPatientId(patient.getId());
+        List<AppointmentSummaryDTO> appointments = appointmentClient.getAppointmentsByPatientId(patient.getId());
         return appointments.stream()
-                .flatMap(appointment -> prescriptionRepo.findAll().stream()
-                        .filter(prescription -> prescription.getAppointment().getId().equals(appointment.getId())))
-                .map(this::convertToPrescriptionDto)
+                .flatMap(appointment -> prescriptionRepo.findByAppointmentId(appointment.getId()).stream()
+                        .map(prescription -> convertToPrescriptionDto(prescription, appointment, patient)))
                 .collect(Collectors.toList());
     }
 
-    private PrescriptionDTO convertToPrescriptionDto(Prescription prescription) {
+    private PrescriptionDTO convertToPrescriptionDto(Prescription prescription, AppointmentSummaryDTO appointment, Patient patient) {
         PrescriptionDTO dto = new PrescriptionDTO();
         dto.setId(prescription.getId());
-        dto.setAppointmentId(prescription.getAppointment().getId());
-        dto.setPatientId(prescription.getAppointment().getPatient().getId());
-        dto.setPatientFirstName(prescription.getAppointment().getPatient().getFirstName());
-        dto.setPatientLastName(prescription.getAppointment().getPatient().getLastName());
-        dto.setDoctorFirstName(prescription.getAppointment().getDoctor().getFirstName());
-        dto.setDoctorLastName(prescription.getAppointment().getDoctor().getLastName());
+        dto.setAppointmentId(prescription.getAppointmentId());
+        dto.setPatientId(patient.getId());
+        dto.setPatientFirstName(patient.getFirstName());
+        dto.setPatientLastName(patient.getLastName());
+        doctorRepo.findById(appointment.getDoctorId()).ifPresent(doctor -> {
+            dto.setDoctorFirstName(doctor.getFirstName());
+            dto.setDoctorLastName(doctor.getLastName());
+        });
         dto.setMedicationDetails(prescription.getMedicationDetails());
         dto.setDosages(prescription.getDosages());
         dto.setCreatedAt(prescription.getCreatedAt());
@@ -237,16 +146,18 @@ public class PatientServiceImpl implements PatientService {
     @Override
     @Transactional
     public void makePayment(Long appointmentId) {
-        Appointment appointment = appointmentRepo.findById(appointmentId)
-                .orElseThrow(() -> new ResourceNotFoundException("Appointment not found with id: " + appointmentId));
+        AppointmentSummaryDTO appointment = appointmentClient.getAppointmentById(appointmentId);
+        if (appointment == null) {
+            throw new ResourceNotFoundException("Appointment not found with id: " + appointmentId);
+        }
 
         Billing billing = billingRepo.findAll().stream()
-                .filter(b -> b.getAppointment_id().getId().equals(appointmentId))
+                .filter(b -> b.getAppointmentId().equals(appointmentId))
                 .findFirst().orElse(null);
 
         if (billing == null) {
             billing = new Billing();
-            billing.setAppointment_id(appointment);
+            billing.setAppointmentId(appointmentId);
             billing.setAmount(500);
             billing.setBilling_status(BillingStatus.PAID);
         } else {
@@ -254,22 +165,6 @@ public class PatientServiceImpl implements PatientService {
         }
 
         billingRepo.save(billing);
-    }
-
-    @Override
-    @Transactional
-    public void cancelAppointment(Long appointmentId) {
-        Appointment appointment = appointmentRepo.findById(appointmentId)
-                .orElseThrow(() -> new ResourceNotFoundException("Appointment not found with id: " + appointmentId));
-
-        // Delete the appointment
-        appointmentRepo.delete(appointment);
-
-        // Also delete associated billing if exists
-        billingRepo.findAll().stream()
-                .filter(b -> b.getAppointment_id().getId().equals(appointmentId))
-                .findFirst()
-                .ifPresent(billingRepo::delete);
     }
 
     private PatientDTO convertToPatientDto(Patient patient) {

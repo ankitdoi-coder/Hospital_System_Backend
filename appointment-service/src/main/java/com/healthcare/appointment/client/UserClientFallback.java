@@ -36,4 +36,14 @@ public class UserClientFallback implements UserClient {
                 .consultationFee(0.0)
                 .build();
     }
+
+    @Override
+    public PatientDTO getPatientByUserId(Long userId) {
+        return getPatientById(userId);
+    }
+
+    @Override
+    public DoctorDTO getDoctorByUserId(Long userId) {
+        return getDoctorById(userId);
+    }
 }

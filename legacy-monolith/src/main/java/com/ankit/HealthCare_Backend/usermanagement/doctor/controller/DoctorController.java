@@ -26,8 +26,6 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
 
-import com.ankit.HealthCare_Backend.appointment.dto.AppointmentDTO;
-import com.ankit.HealthCare_Backend.appointment.dto.UpdateStatusDTO;
 import com.ankit.HealthCare_Backend.prescription.dto.PrescriptionDTO;
 import com.ankit.HealthCare_Backend.usermanagement.doctor.dto.DoctorDTO;
 import com.ankit.HealthCare_Backend.usermanagement.doctor.service.DoctorService;
@@ -56,18 +54,6 @@ public class DoctorController {
         return ResponseEntity.ok(doctorService.getMyProfile());
     }
 
-    @Operation(summary = "Get my appointments", description = "Returns all appointments assigned to the logged-in doctor — includes PENDING, SCHEDULED, COMPLETED, CANCELLED")
-    @ApiResponse(responseCode = "200", description = "Appointment list returned")
-    @GetMapping("/appointments/my")
-    public ResponseEntity<Page<AppointmentDTO>> getUpcomingAppointments(
-        @org.springframework.web.bind.annotation.RequestHeader("X-User-Id") Long userId,
-        @RequestParam(defaultValue="0") int page,
-        @RequestParam(defaultValue="10") int size
-    ) {
-        Page<AppointmentDTO> upcomingAppointments = doctorService.myUpcomingAppointments(PageRequest.of(page,size), userId);
-        return ResponseEntity.ok(upcomingAppointments);
-    }
-
     @Operation(summary = "Get my patients", description = "Returns all patients who have at least one appointment with this doctor")
     @ApiResponse(responseCode = "200", description = "Patient list returned")
     @GetMapping("/patients")
@@ -78,21 +64,6 @@ public class DoctorController {
     ) {
         Page<PatientDTO> patients = doctorService.getMyPatients(PageRequest.of(page, size), userId);
         return ResponseEntity.ok(patients);
-    }
-
-    @Operation(summary = "Update appointment status", description = "Changes the status of an appointment — e.g. PENDING → SCHEDULED → COMPLETED")
-    @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Appointment status updated"),
-        @ApiResponse(responseCode = "404", description = "Appointment not found"),
-        @ApiResponse(responseCode = "400", description = "Invalid status value")
-    })
-    @PutMapping("/appointments/{id}/status")
-    public ResponseEntity<AppointmentDTO> updateAppointmentStatus(
-            @Parameter(description = "Appointment ID", required = true, example = "1")
-            @Positive(message = "Appointment ID must be positive") @PathVariable Long id,
-            @Valid @RequestBody UpdateStatusDTO statusDTO) {
-        AppointmentDTO updatedAppointment = doctorService.updateAppointmentStatus(id, statusDTO);
-        return ResponseEntity.ok(updatedAppointment);
     }
 
     @Operation(summary = "Create a prescription", description = "Creates a prescription for a completed appointment. Appointment must be in COMPLETED status")

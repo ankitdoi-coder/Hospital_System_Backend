@@ -149,7 +149,7 @@ public class AdminServiceImpl implements AdminService {
     private BillingDTO convertToBillingDto(Billing billing) {
         BillingDTO dto = new BillingDTO();
         dto.setId(billing.getId());
-        dto.setAppointmentId(billing.getAppointment_id().getId());
+        dto.setAppointmentId(billing.getAppointmentId());
         dto.setAmount(billing.getAmount());
         dto.setBillingStatus(billing.getBilling_status());
         return dto;

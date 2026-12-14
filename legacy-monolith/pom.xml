@@ -153,6 +153,12 @@
             <artifactId>spring-kafka</artifactId>
         </dependency>
 
+        <!-- OpenFeign Client to call appointment-service -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-openfeign</artifactId>
+        </dependency>
+
         
     </dependencies>
             

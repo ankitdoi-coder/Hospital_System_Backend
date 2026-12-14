@@ -15,14 +15,14 @@ import java.time.LocalDate;
 @Repository
 public interface BillingRepository extends JpaRepository<Billing,Long>{
  // solved n+1 query problem 
-    @Query("SELECT b FROM Billing b JOIN FETCH b.appointment_id")
+    @Query("SELECT b FROM Billing b")
     List<Billing> findAllWithDetails();
 
     // Calculate daily revenue directly in DB
-    @Query("SELECT SUM(b.amount) FROM Billing b WHERE b.billing_status = :status AND b.appointment_id.appointmentDate = :date")
+    @Query("SELECT SUM(b.amount) FROM Billing b WHERE b.billing_status = :status AND FUNCTION('DATE', b.createdAt) = :date")
     Integer calculateDailyRevenue(@Param("status") BillingStatus status, @Param("date") LocalDate date);
 
     // Calculate monthly revenue directly in DB
-    @Query("SELECT SUM(b.amount) FROM Billing b WHERE b.billing_status = :status AND b.appointment_id.appointmentDate BETWEEN :startDate AND :endDate")
+    @Query("SELECT SUM(b.amount) FROM Billing b WHERE b.billing_status = :status AND FUNCTION('DATE', b.createdAt) BETWEEN :startDate AND :endDate")
     Integer calculateMonthlyRevenue(@Param("status") BillingStatus status, @Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate);
 }

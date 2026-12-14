@@ -11,7 +11,10 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class PatientDTO {
     private Long id;
+    private Long userId;
     private String fullName;
+    private String firstName;
+    private String lastName;
     private String email;
     private String phone;
     private String bloodGroup;

@@ -176,28 +176,40 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional(readOnly = true)
+    public PatientResponseDTO getPatientByUserId(Long userId) {
+        Patient patient = patientRepository.findByUserId(userId)
+                .orElseThrow(() -> new RuntimeException("Patient not found for userId: " + userId));
+        return PatientResponseDTO.builder()
+                .id(patient.getId())
+                .userId(patient.getUser().getId())
+                .fullName(patient.getUser().getFullName())
+                .firstName(nonBlank(patient.getFirstName(), firstName(patient.getUser().getFullName())))
+                .lastName(nonBlank(patient.getLastName(), lastName(patient.getUser().getFullName())))
+                .email(patient.getUser().getEmail())
+                .phone(patient.getUser().getPhone())
+                .contactNumber(patient.getUser().getPhone())
+                .dob(patient.getDateOfBirth())
+                .bloodGroup(patient.getBloodGroup())
+                .gender(patient.getGender())
+                .address(patient.getAddress())
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public DoctorResponseDTO getDoctorByUserId(Long userId) {
+        Doctor doctor = doctorRepository.findByUserId(userId)
+                .orElseThrow(() -> new RuntimeException("Doctor not found for userId: " + userId));
+        return toDoctorResponse(doctor);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public DoctorResponseDTO getDoctorById(Long id) {
         log.info("Fetching doctor with ID: {}", id);
         Doctor doctor = doctorRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Doctor not found with ID: " + id));
-
-        return DoctorResponseDTO.builder()
-                .id(doctor.getId())
-                .userId(doctor.getUser().getId())
-                .fullName(doctor.getUser().getFullName())
-                .firstName(nonBlank(doctor.getFirstName(), firstName(doctor.getUser().getFullName())))
-                .lastName(nonBlank(doctor.getLastName(), lastName(doctor.getUser().getFullName())))
-                .email(doctor.getUser().getEmail())
-                .specialization(doctor.getSpecialization())
-                .specialty(doctor.getSpecialization())
-                .department(doctor.getDepartment())
-                .qualification(doctor.getQualification())
-                .experienceYears(doctor.getExperienceYears())
-                .experience(doctor.getExperienceYears() == null ? null : doctor.getExperienceYears().toString())
-                .consultationFee(doctor.getConsultationFee())
-                .isApproved(doctor.isApproved())
-                .profilePicture(doctor.getProfilePicture())
-                .build();
+        return toDoctorResponse(doctor);
     }
 
     @Override

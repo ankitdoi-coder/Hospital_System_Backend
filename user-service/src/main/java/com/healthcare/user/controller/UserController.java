@@ -44,6 +44,16 @@ public class UserController {
         return ResponseEntity.ok(userService.getDoctorById(id));
     }
 
+    @GetMapping("/patients/by-user/{userId}")
+    public ResponseEntity<PatientResponseDTO> getPatientByUserId(@PathVariable Long userId) {
+        return ResponseEntity.ok(userService.getPatientByUserId(userId));
+    }
+
+    @GetMapping("/doctors/by-user/{userId}")
+    public ResponseEntity<DoctorResponseDTO> getDoctorByUserId(@PathVariable Long userId) {
+        return ResponseEntity.ok(userService.getDoctorByUserId(userId));
+    }
+
     @GetMapping("/doctors")
     public ResponseEntity<List<DoctorResponseDTO>> getAllDoctors() {
         return ResponseEntity.ok(userService.getAllDoctors());

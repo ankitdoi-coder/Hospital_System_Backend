@@ -12,6 +12,8 @@ import com.healthcare.user.dto.DoctorProfileDTO;
 public interface UserService {
     PatientResponseDTO getPatientById(Long id);
     DoctorResponseDTO getDoctorById(Long id);
+    PatientResponseDTO getPatientByUserId(Long userId);
+    DoctorResponseDTO getDoctorByUserId(Long userId);
     List<DoctorResponseDTO> getAllDoctors();
     List<PatientResponseDTO> getAllPatients();
     PatientProfileDTO getMyPatientProfile(String email);
