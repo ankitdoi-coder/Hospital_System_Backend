@@ -29,34 +29,34 @@ Rather than rewriting a working monolith from scratch, this codebase demonstrate
 
 ```mermaid
 flowchart LR
-    Client["Client / React Frontend (:5173)"] -->|HTTP :8080| GW["api-gateway (:8080)<br/>Spring Cloud Gateway + JwtAuthFilter"]
+    Client["Client / React Frontend :5173"] -->|"HTTP :8080"| GW["api-gateway :8080 - Spring Cloud Gateway"]
 
-    GW -.->|"Register & Poll (5s)"| Eureka["eureka-server (:8761)<br/>Netflix Eureka"]
-    UserSvc -.->|Heartbeat| Eureka
-    ApptSvc -.->|Heartbeat| Eureka
-    NotifSvc -.->|Heartbeat| Eureka
-    CoreSvc -.->|Heartbeat| Eureka
+    GW -.->|"Register & Poll 5s"| Eureka["eureka-server :8761 - Netflix Eureka"]
+    UserSvc -.->|"Heartbeat"| Eureka
+    ApptSvc -.->|"Heartbeat"| Eureka
+    NotifSvc -.->|"Heartbeat"| Eureka
+    CoreSvc -.->|"Heartbeat"| Eureka
 
-    GW -->|"lb://USER-SERVICE<br/>Auth, Profiles, Admin Doctors/Patients"| UserSvc["user-service (:8081)"]
-    GW -->|"lb://APPOINTMENT-SERVICE<br/>Booking, Doctor/Patient Appointments"| ApptSvc["appointment-service (:8082)"]
-    GW -->|"lb://NOTIFICATION-SERVICE<br/>REST + SSE /stream"| NotifSvc["notification-service (:8083)"]
-    GW -->|"http://core-service:8085<br/>Billing, Razorpay, Prescriptions, Logout"| CoreSvc["core-service / legacy-monolith (:8085)"]
-    GW -->|"http://genai-service:8090<br/>/api/ai/** (StripPrefix=1, Public)"| GenAI["genai-service (:8090)<br/>FastAPI + LangChain + ChatGroq"]
+    GW -->|"lb USER-SERVICE - Auth & Profiles"| UserSvc["user-service :8081"]
+    GW -->|"lb APPOINTMENT-SERVICE - Scheduling"| ApptSvc["appointment-service :8082"]
+    GW -->|"lb NOTIFICATION-SERVICE - REST & SSE"| NotifSvc["notification-service :8083"]
+    GW -->|"core-service:8085 - Billing, Rx, Logout"| CoreSvc["core-service / legacy-monolith :8085"]
+    GW -->|"genai-service:8090 - /api/ai/**"| GenAI["genai-service :8090 - FastAPI + Groq"]
 
-    ApptSvc -->|"OpenFeign UserClient<br/>+ Resilience4j Fallback"| UserSvc
-    CoreSvc -->|"OpenFeign AppointmentClient<br/>(no fallback)"| ApptSvc
+    ApptSvc -->|"OpenFeign UserClient + Fallback"| UserSvc
+    CoreSvc -->|"OpenFeign AppointmentClient"| ApptSvc
 
-    UserSvc --> MySQL[("mysql-db (:3306)<br/>healthcaredb")]
+    UserSvc --> MySQL[("mysql-db :3306 - healthcaredb")]
     ApptSvc --> MySQL
     NotifSvc --> MySQL
     CoreSvc --> MySQL
 
-    CoreSvc -->|"OTP + JWT Blacklist"| Redis[("redis-cache (:6379)<br/>Redis 7")]
-    UserSvc -.->|"YAML configured;<br/>not wired in Java"| Redis
+    CoreSvc -->|"OTP + JWT Blacklist"| Redis[("redis-cache :6379 - Redis 7")]
+    UserSvc -.->|"YAML configured, unused in Java"| Redis
 
-    ApptSvc -->|"Produce: appointment-events"| Kafka["kafka (:29092 / :9092)<br/>Apache Kafka 3.7 KRaft"]
+    ApptSvc -->|"Produce: appointment-events"| Kafka["kafka :29092 - Apache Kafka 3.7 KRaft"]
     Kafka -->|"Consume: in-app + email groups"| NotifSvc
-    KafkaUI["kafka-ui (:8091)"] -.->|Inspect| Kafka
+    KafkaUI["kafka-ui :8091"] -.->|"Inspect"| Kafka
 ```
 
 ### 2.2 API Gateway Request & Stateless `JwtAuthFilter` Flow
@@ -67,32 +67,32 @@ flowchart LR
 sequenceDiagram
     autonumber
     participant C as Client
-    participant G as "api-gateway (:8080)"
-    participant E as "eureka-server (:8761)"
+    participant G as api-gateway 8080
+    participant E as eureka-server 8761
     participant D as Downstream Service
 
-    C->>G: HTTP Request (+ optional Authorization: Bearer JWT)
+    C->>G: HTTP Request + optional Bearer JWT
     G->>G: Match Route Predicates in YAML order & apply Global CORS
 
-    alt Public Route (user-service-auth, core-service-auth, core-service-communication, genai-service)
-        Note over G: No JwtAuthFilter attached.<br/>genai-service applies StripPrefix=1 (/api/ai/* -> /ai/*)
+    alt Public Route
+        Note over G: No JwtAuthFilter attached. genai-service applies StripPrefix=1
         G->>D: Forward request without X-User-* injection
         D-->>C: HTTP Response
-    else Protected Route (JwtAuthFilter attached)
-        G->>G: Check Authorization header starts with "Bearer "
+    else Protected Route
+        G->>G: Check Authorization header starts with Bearer
         alt Missing or malformed header
-            G-->>C: 401 Unauthorized (empty body)
+            G-->>C: 401 Unauthorized
         else Bearer token present
-            G->>G: Parse & verify HMAC-SHA signature + exp<br/>via Base64-decoded app.jwt.secret (no Redis check)
-            alt JwtException (invalid or expired)
-                G-->>C: 401 Unauthorized (empty body)
+            G->>G: Verify HMAC-SHA signature & exp via app.jwt.secret
+            alt JwtException invalid or expired
+                G-->>C: 401 Unauthorized
             else Valid JWT
-                G->>G: Strip incoming X-User-Email, X-User-Role, X-User-Id<br/>Inject verified sub, role, userId claims
-                opt lb:// service URI
-                    G->>E: Resolve instance (5s LoadBalancer cache TTL)
+                G->>G: Strip X-User-* headers and inject verified sub, role, userId
+                opt lb service URI
+                    G->>E: Resolve instance via 5s LoadBalancer cache
                 end
                 G->>D: Forward request + sanitized X-User-* + Authorization
-                D-->>C: HTTP Response (DedupeResponseHeader applied)
+                D-->>C: HTTP Response with DedupeResponseHeader
             end
         end
     end
@@ -104,52 +104,52 @@ sequenceDiagram
 sequenceDiagram
     autonumber
     participant C as Patient Client
-    participant G as "api-gateway (:8080)"
-    participant A as "appointment-service (:8082)"
-    participant U as "user-service (:8081)"
-    participant M as "MySQL (appointments)"
-    participant K as "Kafka (appointment-events)"
+    participant G as api-gateway 8080
+    participant A as appointment-service 8082
+    participant U as user-service 8081
+    participant M as MySQL appointments
+    participant K as Kafka appointment-events
 
-    C->>G: POST /api/patient/appointments/new (Bearer JWT)
-    G->>A: Forward + X-User-Id header (userId)
-    A->>U: Feign GET /api/users/patients/by-user/{userId}
+    C->>G: POST /api/patient/appointments/new with Bearer JWT
+    G->>A: Forward + X-User-Id header
+    A->>U: Feign GET /api/users/patients/by-user/userId
     alt user-service healthy
-        U-->>A: PatientDTO (patient.id, userId, email, name)
-    else Circuit open / transport failure
-        Note over A: UserClientFallback.getPatientByUserId(userId)<br/>returns fallback PatientDTO with id = userId, email = "n/a"
+        U-->>A: PatientDTO
+    else Circuit open or transport failure
+        Note over A: UserClientFallback returns PatientDTO with id = userId
     end
 
-    A->>U: Feign GET /api/users/doctors/{doctorId}
+    A->>U: Feign GET /api/users/doctors/doctorId
     alt user-service healthy
-        U-->>A: DoctorDTO (doctor.id, userId, email, consultationFee)
-    else Circuit open / transport failure
-        Note over A: UserClientFallback.getDoctorById(doctorId)<br/>returns fallback DoctorDTO (fee = 0.0)
+        U-->>A: DoctorDTO
+    else Circuit open or transport failure
+        Note over A: UserClientFallback returns DoctorDTO with fee = 0.0
     end
 
-    A->>M: INSERT INTO appointments (status = PENDING)
-    A->>K: Async send topic="appointment-events", key=appointmentId<br/>(APPOINTMENT_BOOKED, no Outbox table)
-    A-->>C: 200 OK (AppointmentDTO, billingStatus="UNPAID")
+    A->>M: INSERT INTO appointments with status PENDING
+    A->>K: Async send topic appointment-events key appointmentId
+    A-->>C: 200 OK AppointmentDTO
 ```
 
 ### 2.4 Async Kafka Dual Consumer Groups, `@RetryableTopic` / `@DltHandler` & `SseEmitter`
 
 ```mermaid
 flowchart TB
-    Topic["Kafka Topic: appointment-events<br/>Key: String(appointmentId) | Value: JSON (no type headers)"]
+    Topic["Kafka Topic: appointment-events - Key appointmentId"]
 
-    Topic -->|"groupId: notification-inapp-group"| InApp["NotificationEventConsumer.handleInAppNotification()"]
-    InApp -->|"APPOINTMENT_BOOKED -> 2 rows (patient + doctor)<br/>APPOINTMENT_STATUS_UPDATED -> 1 row (patient)"| QuerySvc["NotificationQueryService.createAndPush()"]
+    Topic -->|"groupId: notification-inapp-group"| InApp["NotificationEventConsumer.handleInAppNotification"]
+    InApp -->|"BOOKED: 2 rows, STATUS_UPDATED: 1 row"| QuerySvc["NotificationQueryService.createAndPush"]
     QuerySvc -->|"Save NotificationEntity"| NotifDB[("MySQL: notifications")]
-    QuerySvc -->|"pushToUser(receiverId, entity, unreadCount)"| SSE["SseNotificationService<br/>ConcurrentHashMap (userId -> List of SseEmitter)"]
-    SSE -->|"event: notification (30m timeout)"| Browser["React Client (fetch() stream)"]
-    Heartbeat["@Scheduled(fixedRate = 25000)"] -->|"comment: heartbeat"| SSE
+    QuerySvc -->|"pushToUser"| SSE["SseNotificationService - ConcurrentHashMap of SseEmitter"]
+    SSE -->|"event: notification 30m timeout"| Browser["React Client fetch stream"]
+    Heartbeat["Scheduled fixedRate 25000ms"] -->|"comment: heartbeat"| SSE
 
-    Topic -->|"groupId: notification-email-group"| Email["NotificationEventConsumer.handleEmailNotification()"]
-    Email -->|"JavaMailSender (SMTP)"| SMTP["External SMTP Relay"]
-    Email -->|"Exception on Attempt 1"| Retry0["appointment-events-retry-0<br/>Backoff: 2000ms"]
-    Retry0 -->|"Exception on Attempt 2"| Retry1["appointment-events-retry-1<br/>Backoff: 4000ms (2.0x)"]
-    Retry1 -->|"Exception on Attempt 3"| DLT["appointment-events-dlt"]
-    DLT --> DltHandler["@DltHandler handleEmailDlt()<br/>log.error(...) only (no DB table / replay)"]
+    Topic -->|"groupId: notification-email-group"| Email["NotificationEventConsumer.handleEmailNotification"]
+    Email -->|"JavaMailSender SMTP"| SMTP["External SMTP Relay"]
+    Email -->|"Exception Attempt 1"| Retry0["appointment-events-retry-0 - Backoff 2000ms"]
+    Retry0 -->|"Exception Attempt 2"| Retry1["appointment-events-retry-1 - Backoff 4000ms"]
+    Retry1 -->|"Exception Attempt 3"| DLT["appointment-events-dlt"]
+    DLT --> DltHandler["DltHandler handleEmailDlt - log.error only"]
 ```
 
 ---
