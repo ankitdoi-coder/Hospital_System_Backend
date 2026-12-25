@@ -1,4 +1,70 @@
-# Smart Healthcare System — Backend Architecture & Engineering Showcase
+# 🏥 Smart HealthCare and Record System — Clinic / Hospital ke liye Smart Software
+
+**Register aur phone-call wali jhanjhat khatam. Patient ki file, appointment aur payment — sab ek jagah, computer/mobile par.**
+
+Ye software maine, **Ankit Kumar Gurjar (Jaipur)** — Java / Spring Boot developer — ne chhoti clinics aur hospitals ke roz ke kaam ko asaan banane ke liye banaya hai.
+
+## ❓ Problem kya hai?
+
+- Patient ka naam **register mein dhundhna** padta hai, purani file milti hi nahi.
+- Appointment ke liye baar-baar **phone** aata hai, staff ka time wahi chala jata hai.
+- Kis patient ne **payment kiya, kiska baki hai** — hisaab alag-alag jagah bikhra hota hai.
+- Doctor ko patient ki purani jaankari (prescription, purani visit) turant nahi milti.
+
+## ✅ Is software se kya fayda hoga?
+
+| Fayda | Matlab |
+|---|---|
+| ⏰ **Staff ka time bachega** | Patient record search karo, file seconds mein saamne — register palatna band |
+| 📅 **Smart appointment** | Patient online appointment book kare, doctor accept / complete / cancel kare — sab screen par dikhe |
+| 🗂️ **Records ek jagah** | Patient, doctor, prescription aur billing — sab ek hi system mein safe |
+| 💳 **Online payment (Razorpay)** | UPI / card / netbanking se payment, PAID / UNPAID status turant update |
+| 🔔 **Notifications** | Appointment ki jaankari in-app notification aur email se milti hai |
+| 🔐 **Secure login** | JWT secure login, OTP support, aur alag-alag access — Admin, Doctor aur Patient ke liye alag panel |
+| 🧾 **Prescription print** | Doctor prescription banaye, patient A4 slip print / PDF download kare |
+
+> Koi jhoothe numbers ya bade-bade daave nahi — jo hai, demo mein khud dekh lo. 👇
+
+## 🎬 Demo dekho (1 minute)
+
+▶️ **Demo video:** https://youtube.com/shorts/Wjb5lsjAds0
+
+🌐 **Mera portfolio:** https://ankitgurjar.netlify.app/
+
+🖥️ **Frontend (jo screen par dikhta hai):** https://github.com/ankitdoi-coder/Hospital_System_Frontend
+
+## 📞 Free Demo chahiye?
+
+Apni clinic / hospital ke liye **free demo** dekhna hai to bas email kar do — main khud samjha dunga ki ye aapke yahan kaise kaam karega. Koi zabardasti nahi, pehle dekho, phir faisla karo.
+
+📧 **Email:** [ankitdoi82@gmail.com](mailto:ankitdoi82@gmail.com)
+👨‍💻 **Developer:** Ankit Kumar Gurjar, Jaipur — Java / Spring Boot Backend Developer
+
+---
+
+## 👨‍💻 For Developers / Technical Readers
+
+Neeche is system ka poora technical detail hai — architecture, tech stack, modules/APIs, setup aur environment variables (sirf naam, koi secret nahi).
+
+**Quick summary:** Java 17 · Spring Boot 3 · Spring Cloud Gateway + Eureka · MySQL 8 · Redis · Apache Kafka · JWT / OAuth2 · Razorpay · Docker Compose · React frontend (alag repo)
+
+**Main modules (code mein maujood):**
+
+- `api-gateway` (:8080) — single entry point, JWT check
+- `eureka-server` (:8761) — service discovery
+- `user-service` (:8081) — registration, login, OTP, profiles, doctor approval
+- `appointment-service` (:8082) — appointment booking aur lifecycle
+- `notification-service` (:8083) — in-app (SSE) + email notifications, Kafka events par
+- `legacy-monolith` / `core-service` (:8085) — Razorpay payments, billing, prescriptions, contact enquiries
+- `genai-service` (:8090) — AI symptom checker (Python / FastAPI)
+
+**Environment variables (names only):** `JWT_SECRET`, `JWT_EXPIRATION_MS`, `GROQ_API_KEY`, `GROQ_MODEL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `RAZORPAY_KEY`, `RAZORPAY_SECRET`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
+
+Setup/run ke steps neeche **"Verified Local Docker Compose Walkthrough"** section mein hain.
+
+---
+
+## Smart Healthcare System — Backend Architecture & Engineering Showcase
 
 A polyglot **Strangler-Fig microservices backend** built with **Java 17**, **Spring Boot 3.2.5 / 3.3.13**, **Spring Cloud 2023.0.3**, **Apache Kafka (KRaft)**, **Redis**, **MySQL 8.0**, and **Python 3.11 / FastAPI + LangChain + Groq**.
 
